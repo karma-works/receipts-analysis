@@ -1,8 +1,14 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Receipts Analysis" width="720">
+</p>
+
 # Receipts Analysis
 
 Learning artifact for fine-tuning and evaluating an open structured-extraction model on receipt data.
 
 The experiment uses SROIE receipts, runs model work on Hugging Face Jobs, fine-tunes `numind/NuExtract-2.0-8B` with LoRA, and evaluates whether the model can extract receipt fields as strict JSON.
+
+Released under the [MIT License](LICENSE).
 
 ## Goal
 

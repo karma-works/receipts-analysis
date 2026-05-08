@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-labelledby="title desc">
+  <title id="title">Receipts Analysis logo</title>
+  <desc id="desc">A receipt outline with structured JSON braces and the Receipts Analysis wordmark.</desc>
+  <defs>
+    <linearGradient id="paper" x1="70" y1="28" x2="208" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef3f8"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="76" y1="38" x2="224" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="240" rx="28" fill="#f8fafc"/>
+  <g transform="translate(56 28)">
+    <path d="M26 0h132c14 0 26 12 26 26v154l-18-11-18 11-18-11-18 11-18-11-18 11-18-11-18 11V26C0 12 12 0 26 0Z" fill="url(#paper)" stroke="#0f172a" stroke-width="4"/>
+    <path d="M36 42h94M36 72h112M36 102h82" stroke="#334155" stroke-width="9" stroke-linecap="round"/>
+    <path d="M40 137c18 13 38 13 60 0 23-14 43-14 64 0" fill="none" stroke="url(#mark)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M142 54c-16 0-28 14-28 32v13c0 19-8 29-24 29 16 0 24 10 24 29v13c0 18 12 32 28 32M172 54c16 0 28 14 28 32v13c0 19 8 29 24 29-16 0-24 10-24 29v13c0 18-12 32-28 32" fill="none" stroke="#2563eb" stroke-width="7" stroke-linecap="round" transform="translate(-24 -16) scale(.78)"/>
+  </g>
+  <g fill="#0f172a" font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="296" y="106" font-size="48" font-weight="750">Receipts Analysis</text>
+    <text x="298" y="150" font-size="22" fill="#475569">SROIE receipt extraction with NuExtract, LoRA, and schema-aware evaluation</text>
+  </g>
+</svg>
