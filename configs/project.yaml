@@ -1,0 +1,13 @@
+project:
+  hf_namespace_env: HF_NAMESPACE
+  data_repo_name: receipts-analysis-sroie-data
+  model_repo_name: receipts-analysis-nuextract-lora
+  eval_repo_name: receipts-analysis-eval
+
+model:
+  base_model_id: numind/NuExtract-2.0-8B
+  smoke_test_model_id: numind/NuExtract-2.0-2B
+
+schema:
+  version: receipt_v1
+

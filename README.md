@@ -34,8 +34,21 @@ export HF_TOKEN=hf_...
 Log in with the Hugging Face CLI:
 
 ```bash
-huggingface-cli login
+hf auth login
 ```
+
+If the `hf` command is missing, install the Hugging Face CLI first:
+
+```bash
+curl -LsSf https://hf.co/cli/install.sh | bash -s
+```
+
+Required token permissions:
+
+- read access to `numind/NuExtract-2.0-8B`,
+- write access to create and update dataset/model repos,
+- permission to launch Hugging Face Jobs,
+- access to any private repos used for prepared data, adapters, or eval artifacts.
 
 ### 2. Decide Hugging Face Repo Names
 
@@ -49,9 +62,16 @@ Recommended layout:
 <hf-namespace>/receipts-analysis-eval
 ```
 
+Create them with:
+
+```bash
+export HF_NAMESPACE=<hf-namespace>
+python3 scripts/create_hf_repos.py --submit
+```
+
 Use a dataset repo for prepared SROIE-derived records if redistribution is license-compatible. Use a model repo for the LoRA adapter. Use a dataset repo or regular repo for inference outputs, metrics, and reports.
 
-Record the chosen names in the training/evaluation configs once those files exist.
+The default configs and scripts use those repo names. Set `HF_NAMESPACE` or pass `--namespace` to target your account or organization.
 
 ### 3. Review Dataset License
 
@@ -75,28 +95,15 @@ Use Python 3.10 or newer.
 Create a virtual environment:
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
+python3 -m pip install --upgrade pip
 ```
 
-Install the project dependencies once dependency metadata is added. Until then, the expected dependency families are:
+Install the project dependencies:
 
 ```bash
-python -m pip install \
-  datasets \
-  evaluate \
-  huggingface_hub \
-  jsonschema \
-  numpy \
-  pandas \
-  peft \
-  pydantic \
-  pyyaml \
-  scikit-learn \
-  torch \
-  transformers \
-  trl
+python3 -m pip install -e ".[dev,notebook]"
 ```
 
 Jobs may need additional packages depending on the constrained decoding implementation selected later.
@@ -118,10 +125,12 @@ Also use a smaller smoke-test model or small dataset subset before launching a f
 Once implementation scripts exist, prepare the dataset with:
 
 ```bash
-python scripts/prepare_sroie.py \
-  --output-dir data/processed/sroie \
-  --schema receipt_v1
+python3 scripts/prepare_sroie.py \
+  --hub-dataset arvindrajan92/sroie_document_understanding \
+  --output-dir data/processed/sroie
 ```
+
+For a manually downloaded SROIE directory, use `--input-dir data/raw/sroie` instead. The expected local layout is `train/box`, `train/entities`, and equivalent split folders when available.
 
 Expected outputs:
 
@@ -140,10 +149,10 @@ The v1 dataset should use only labels present in SROIE annotations. Do not creat
 If license-compatible, upload prepared records:
 
 ```bash
-huggingface-cli upload \
-  <hf-namespace>/receipts-analysis-sroie-data \
-  data/processed/sroie \
-  --repo-type dataset
+python3 scripts/publish_artifacts.py \
+  --kind data \
+  --path data/processed/sroie \
+  --submit
 ```
 
 If not license-compatible, publish only the preparation scripts and metadata needed to reproduce the records locally.
@@ -155,42 +164,51 @@ Run baseline inference before training so there is a comparison point.
 Expected command shape:
 
 ```bash
-python scripts/run_inference.py \
+python3 scripts/run_inference.py \
+  --namespace <hf-namespace> \
   --model-id numind/NuExtract-2.0-8B \
-  --dataset data/processed/sroie/test.jsonl \
+  --variant-name baseline_unconstrained \
   --mode unconstrained \
-  --output runs/baseline/unconstrained_predictions.jsonl
+  --detach \
+  --submit
 ```
 
 Then run constrained/schema-guided inference:
 
 ```bash
-python scripts/run_inference.py \
+python3 scripts/run_inference.py \
+  --namespace <hf-namespace> \
   --model-id numind/NuExtract-2.0-8B \
-  --dataset data/processed/sroie/test.jsonl \
+  --variant-name baseline_constrained \
   --mode constrained \
-  --output runs/baseline/constrained_predictions.jsonl
+  --detach \
+  --submit
 ```
 
 Model execution should happen on Hugging Face infrastructure, not local GPU. The local script may submit a Hugging Face Job and collect outputs.
+
+In this implementation, `--mode constrained` means schema/template-guided prompting with the canonical JSON template. Token-level JSON grammar decoding is left as a future decoder plug-in; evaluation still measures whether outputs are actually parseable and schema-valid.
 
 ### 9. Launch LoRA Fine-Tuning on Hugging Face Jobs
 
 Start with a smoke test:
 
 ```bash
-hf jobs run <job-image-or-command> \
-  --secrets HF_TOKEN \
-  --env TRAIN_CONFIG=configs/train.yaml \
-  --env MAX_TRAIN_EXAMPLES=25
+python3 scripts/train_lora.py \
+  --namespace <hf-namespace> \
+  --max-train-examples 25 \
+  --max-eval-examples 10 \
+  --detach \
+  --submit
 ```
 
 Then run the full training job:
 
 ```bash
-hf jobs run <job-image-or-command> \
-  --secrets HF_TOKEN \
-  --env TRAIN_CONFIG=configs/train.yaml
+python3 scripts/train_lora.py \
+  --namespace <hf-namespace> \
+  --detach \
+  --submit
 ```
 
 The training job should:
@@ -201,36 +219,49 @@ The training job should:
 - save training logs and config,
 - publish the adapter to `<hf-namespace>/receipts-analysis-nuextract-lora`.
 
-Exact `hf jobs` syntax and image selection should be finalized during implementation based on the selected Jobs runtime.
+Omit `--submit` to print the underlying `hf jobs uv run ...` command without launching it.
 
 ### 10. Run Fine-Tuned Inference
 
 After the adapter is published, run both inference modes:
 
 ```bash
-python scripts/run_inference.py \
+python3 scripts/run_inference.py \
+  --namespace <hf-namespace> \
   --model-id numind/NuExtract-2.0-8B \
   --adapter-id <hf-namespace>/receipts-analysis-nuextract-lora \
-  --dataset data/processed/sroie/test.jsonl \
+  --variant-name finetuned_unconstrained \
   --mode unconstrained \
-  --output runs/finetuned/unconstrained_predictions.jsonl
+  --detach \
+  --submit
 ```
 
 ```bash
-python scripts/run_inference.py \
+python3 scripts/run_inference.py \
+  --namespace <hf-namespace> \
   --model-id numind/NuExtract-2.0-8B \
   --adapter-id <hf-namespace>/receipts-analysis-nuextract-lora \
-  --dataset data/processed/sroie/test.jsonl \
+  --variant-name finetuned_constrained \
   --mode constrained \
-  --output runs/finetuned/constrained_predictions.jsonl
+  --detach \
+  --submit
 ```
 
 ### 11. Evaluate Outputs
 
 Run evaluation for all variants:
 
+If predictions were produced by Hugging Face Jobs, download or sync them from the eval repo first:
+
 ```bash
-python scripts/evaluate.py \
+hf download \
+  <hf-namespace>/receipts-analysis-eval \
+  --type dataset \
+  --local-dir runs
+```
+
+```bash
+python3 scripts/evaluate.py \
   --gold data/processed/sroie/test.jsonl \
   --predictions runs/baseline/unconstrained_predictions.jsonl \
   --output runs/baseline/unconstrained_metrics.json
@@ -264,10 +295,10 @@ docs/
 Example:
 
 ```bash
-huggingface-cli upload \
-  <hf-namespace>/receipts-analysis-eval \
-  runs \
-  --repo-type dataset
+python3 scripts/publish_artifacts.py \
+  --kind eval \
+  --path runs \
+  --submit
 ```
 
 Also link the dataset, adapter, and evaluation repos from the notebook/report.
@@ -290,6 +321,7 @@ At the end of a successful run, the project should have:
 See:
 
 - [Implementation plan](docs/implementation-plan.md)
+- [Run log](docs/run-log.md)
 - [Architecture decision records](docs/adr/)
 
 Key decisions:
@@ -301,3 +333,13 @@ Key decisions:
 - V1 uses only labels present in SROIE annotations.
 - Artifacts are published to Hugging Face repos.
 - Evaluation compares constrained and unconstrained inference.
+
+## Current Hugging Face Artifacts
+
+Using namespace `karma-works`:
+
+- Data: https://huggingface.co/datasets/karma-works/receipts-analysis-sroie-data
+- LoRA adapter target: https://huggingface.co/karma-works/receipts-analysis-nuextract-lora
+- Eval artifacts target: https://huggingface.co/datasets/karma-works/receipts-analysis-eval
+
+Hugging Face Jobs currently require prepaid credits on the account before inference or training jobs can run.

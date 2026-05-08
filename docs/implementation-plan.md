@@ -172,7 +172,7 @@ Metrics to watch:
 
 ### Mode B: Constrained JSON/Schema-Guided Inference
 
-Use constrained decoding or response-format enforcement so the model can only produce syntactically valid JSON, ideally aligned to the schema.
+Use schema/template-guided prompting first, and keep token-level constrained decoding as a decoder plug-in point. The initial implementation measures whether template guidance is enough to improve JSON and schema validity.
 
 This is important because fine-tuning and constrained decoding solve different problems:
 
@@ -347,5 +347,5 @@ Exit criteria:
 
 ## Open Questions
 
-- Which constrained decoding library or API will be used in the Hugging Face inference job?
-- What Hugging Face namespace and repo names should be used for published artifacts?
+- Which token-level constrained decoding library or API should be used after the first schema-guided run?
+- Which Hugging Face namespace should own the published repos?

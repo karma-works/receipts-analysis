@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "receipts-analysis"
+version = "0.1.0"
+description = "Learning artifact for SROIE receipt extraction fine-tuning with NuExtract on Hugging Face Jobs."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "datasets>=2.19",
+  "huggingface_hub>=0.23",
+  "jsonschema>=4.22",
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "peft>=0.11",
+  "pyyaml>=6.0",
+  "scikit-learn>=1.4",
+  "torch>=2.2",
+  "transformers>=4.43",
+  "trl>=0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2",
+]
+notebook = [
+  "ipykernel>=6.29",
+  "jupyter>=1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+

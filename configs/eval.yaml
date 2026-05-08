@@ -1,0 +1,23 @@
+base_model_id: numind/NuExtract-2.0-8B
+adapter_repo_name: receipts-analysis-nuextract-lora
+eval_repo_name: receipts-analysis-eval
+
+inference:
+  max_new_tokens: 1024
+  temperature: 0.0
+  top_p: 1.0
+
+variants:
+  - name: baseline_unconstrained
+    adapter_id:
+    mode: unconstrained
+  - name: baseline_constrained
+    adapter_id:
+    mode: constrained
+  - name: finetuned_unconstrained
+    adapter_id: receipts-analysis-nuextract-lora
+    mode: unconstrained
+  - name: finetuned_constrained
+    adapter_id: receipts-analysis-nuextract-lora
+    mode: constrained
+
